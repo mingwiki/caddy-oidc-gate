@@ -21,7 +21,9 @@ const (
 	defaultGroupsClaim    = "groups"
 )
 
-var defaultScopes = []string{"openid", "profile", "email"}
+// offline_access is what makes most providers issue a refresh token, which is
+// what keeps a long cookie_ttl session alive without a provider round trip.
+var defaultScopes = []string{"openid", "profile", "email", "offline_access"}
 
 func (h *Handler) applyDefaults() {
 	if len(h.Scopes) == 0 {

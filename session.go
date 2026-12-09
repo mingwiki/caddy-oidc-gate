@@ -43,6 +43,11 @@ type sessionData struct {
 	IDToken      string
 	RefreshToken string
 	ExpiresAt    time.Time
+	// IssuedAt is when this cookie was written. A session older than half of
+	// cookie_ttl is rewritten so an actively used login never hits the absolute
+	// expiry. Cookies from older builds decode it as the zero time and renew
+	// once on the next request.
+	IssuedAt time.Time
 }
 
 // flowStateCookieName scopes a flow cookie to one login attempt. Browsers run
@@ -179,6 +184,7 @@ func (h *Handler) setSessionCookie(w http.ResponseWriter, r *http.Request, sess 
 		return errors.New("auth_oidc: session codec not initialized")
 	}
 	sess.Version = cookieVersion
+	sess.IssuedAt = time.Now().UTC()
 	name := h.CookieName
 	encoded, err := h.sessionCodec.Encode(name, sess)
 	if err != nil {

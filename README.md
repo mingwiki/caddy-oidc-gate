@@ -138,7 +138,7 @@ Use the local backend for discovery and the public URL as issuer:
         client_secret {env.OIDC_CLIENT_SECRET}
 
         cookie_domain .example.com      # one login for every subdomain
-        scopes        openid profile email
+        scopes        openid profile email offline_access
 
         inject_headers true
         header_prefix  X-Auth-
@@ -182,6 +182,7 @@ calls if you want to see PKCE and the state cookie.
 | Logout | Pocket ID advertises `end_session_endpoint`, so `/auth/logout` kills the SSO session too. Next login asks for the passkey again. |
 | Claims | Pocket ID sends `sub`, `email`, `name`/`preferred_username` → that is exactly what lands in `X-Auth-*`. It does not give this plugin `groups`. |
 | Refresh | With a refresh token issued, sessions renew silently up to `cookie_ttl`. Without one, every ID-token expiry costs one invisible round trip through Pocket ID (still logged in there → no prompt). |
+| Session lifetime | `cookie_ttl` is sliding: once half of it has elapsed the cookie is rewritten with a full TTL, so an actively used browser is not logged out on a fixed date. |
 | Secret rotation | The cookie keys are derived from `client_secret`. Rotating it in Pocket ID invalidates all sessions — everyone logs in again. |
 | Outage | Stop Pocket ID and protected sites return `503`, not a login loop. Caddy keeps serving unauthenticated paths and other sites. |
 | Passkeys only | There is no fallback password. Lose the device, use Pocket ID's recovery flow; this plugin has no say in it. |
@@ -236,7 +237,7 @@ For `file_server`/`webdav` sites, order it before those too
 | `issuer_url` | Expected `iss` — set it when discovery goes through a different URL than the public issuer | same as `provider` |
 | `client_id` | OIDC client ID. Required. | |
 | `client_secret` | OIDC client secret. Required; also derives the cookie keys. | |
-| `scopes` | Must include `openid` | `openid profile email` |
+| `scopes` | Must include `openid`; `offline_access` gets you refresh tokens | `openid profile email offline_access` |
 | `cookie_domain` | Cookie domain; set it to share one session across subdomains | host-only |
 | `cookie_name` | Session cookie name | `caddy_auth_oidc` |
 | `cookie_path` | Cookie path | `/` |

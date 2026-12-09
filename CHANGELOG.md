@@ -3,6 +3,19 @@
 Notable changes per tag. This project is pre-1.0: config keys and the cookie format may change
 between minor tags.
 
+## Unreleased
+
+### Added
+
+- `offline_access` is part of the default `scopes`, so providers that only issue refresh tokens
+  on request hand one out and long `cookie_ttl` sessions survive without a provider round trip.
+
+### Changed
+
+- Session renewal is now sliding: a cookie older than half of `cookie_ttl` is rewritten with a
+  full TTL, so an actively used login no longer expires on a fixed date. Existing cookies renew
+  once on their next request.
+
 ## v0.1.1 — 2026-11-26
 
 ### Fixed

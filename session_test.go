@@ -157,8 +157,25 @@ func TestSessionCookie_RoundTripAndSecureOverride(t *testing.T) {
 	if err != nil {
 		t.Fatalf("readSessionCookie: %v", err)
 	}
+	if out.IssuedAt.IsZero() {
+		t.Fatal("IssuedAt not set")
+	}
+	in.IssuedAt = out.IssuedAt
 	if out != in {
 		t.Fatalf("round-trip mismatch: %#v != %#v", out, in)
+	}
+}
+
+func TestSessionNeedsRenewal(t *testing.T) {
+	h := &Handler{CookieTTL: caddyDuration(time.Hour)}
+	if h.sessionNeedsRenewal(sessionData{IssuedAt: time.Now()}) {
+		t.Fatal("fresh session should not renew")
+	}
+	if !h.sessionNeedsRenewal(sessionData{IssuedAt: time.Now().Add(-40 * time.Minute)}) {
+		t.Fatal("session older than half of cookie_ttl should renew")
+	}
+	if !h.sessionNeedsRenewal(sessionData{}) {
+		t.Fatal("cookie without IssuedAt should renew once")
 	}
 }
 

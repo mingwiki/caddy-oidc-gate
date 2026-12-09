@@ -228,8 +228,19 @@ func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request) (*oidc.ID
 		if err := h.setSessionCookie(w, r, sess); err != nil {
 			h.logger.Error("failed to set refreshed session cookie", zap.Error(err))
 		}
+	} else if h.sessionNeedsRenewal(sess) {
+		if err := h.setSessionCookie(w, r, sess); err != nil {
+			h.logger.Error("failed to renew session cookie", zap.Error(err))
+		}
 	}
 	return idToken, true
+}
+
+// sessionNeedsRenewal slides the cookie forward: once half of cookie_ttl has
+// elapsed it is rewritten with a full TTL, so continuous use outlives the
+// absolute expiry. Without a refresh token this is the only renewal path.
+func (h *Handler) sessionNeedsRenewal(sess sessionData) bool {
+	return time.Since(sess.IssuedAt) > time.Duration(h.CookieTTL)/2
 }
 
 // refresh exchanges the refresh token for a new session token set. The returned
